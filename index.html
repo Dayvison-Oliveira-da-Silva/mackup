@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculadora de Markup pela Liquidez</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #0b1120;
+      --card-soft: #111827;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.15);
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --error: #f97373;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #1e293b 0, #020617 50%, #000 100%);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(145deg, #020617, #020617 40%, #022c22 140%);
+      border-radius: 18px;
+      padding: 20px 20px 18px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      box-shadow:
+        0 24px 60px rgba(15, 23, 42, 0.9),
+        0 0 0 1px rgba(15, 23, 42, 0.8);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #e5e7eb;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #cbd5f5;
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.25), transparent 65%);
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .table {
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 8px 10px 10px;
+      font-size: 0.8rem;
+    }
+
+    .table-header,
+    .table-row {
+      display: grid;
+      grid-template-columns: 1.2fr 2fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .table-header {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--muted);
+      padding: 3px 1px 6px;
+      border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+      margin-bottom: 4px;
+    }
+
+    .table-row + .table-row {
+      margin-top: 4px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .input, .input-compact {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      outline: none;
+      font-size: 0.85rem;
+      padding: 7px 9px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, transform 0.06s ease;
+    }
+
+    .input-compact {
+      padding: 5px 7px;
+      font-size: 0.8rem;
+      border-radius: 9px;
+    }
+
+    .input[readonly] {
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.4), rgba(15, 23, 42, 0.9));
+      color: #e5e7eb;
+      border-style: dashed;
+    }
+
+    .input::placeholder,
+    .input-compact::placeholder {
+      color: rgba(148, 163, 184, 0.7);
+    }
+
+    .input:focus,
+    .input-compact:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.2);
+      background: radial-gradient(circle at top, rgba(34, 197, 94, 0.12), rgba(15, 23, 42, 0.98));
+      transform: translateY(-0.5px);
+    }
+
+    .row-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .field {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .field-small {
+      width: 120px;
+      max-width: 40%;
+    }
+
+    .hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), #16a34a);
+      color: #022c22;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow:
+        0 10px 25px rgba(22, 163, 74, 0.45),
+        0 0 0 1px rgba(34, 197, 94, 0.55);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px) scale(1.01);
+      filter: brightness(1.05);
+      box-shadow:
+        0 16px 40px rgba(22, 163, 74, 0.55),
+        0 0 0 1px rgba(34, 197, 94, 0.8);
+    }
+
+    .btn:active {
+      transform: translateY(0) scale(0.99);
+      box-shadow:
+        0 6px 14px rgba(22, 163, 74, 0.45),
+        0 0 0 1px rgba(34, 197, 94, 0.7);
+    }
+
+    .btn-secondary {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--muted);
+      border-radius: 999px;
+      border: 1px dashed rgba(148, 163, 184, 0.55);
+      box-shadow: none;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+    }
+
+    .btn-secondary:hover {
+      border-style: solid;
+      border-color: rgba(148, 163, 184, 0.9);
+      color: #e5e7eb;
+      transform: translateY(-0.5px);
+      filter: none;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.8);
+    }
+
+    .result {
+      margin-top: 12px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      background: radial-gradient(circle at left, var(--accent-soft), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      font-size: 0.84rem;
+      display: none;
+    }
+
+    .result strong {
+      font-weight: 600;
+      color: #bbf7d0;
+    }
+
+    .error {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--error);
+      display: none;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    @media (max-width: 640px) {
+      .card {
+        padding: 16px 14px 14px;
+      }
+      .title {
+        font-size: 1rem;
+      }
+      .badge {
+        font-size: 0.68rem;
+      }
+      .table-header,
+      .table-row {
+        grid-template-columns: 1fr 1.6fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="title">Calculadora de Markup pela Liquidez</div>
+        <div class="subtitle">
+          Informe as liquidezes observadas para markup 1, 2, 3 e 4.<br>
+          Depois escolha uma liquidez alvo (ex.: 15%) e eu estimo o markup necessário.
+        </div>
+      </div>
+      <div class="badge">Modelo L(K) = A − B/K</div>
+    </div>
+
+    <div class="grid">
+      <!-- Tabela de pontos -->
+      <div class="table">
+        <div class="table-header">
+          <div>Markup (K)</div>
+          <div>Liquidez observada (L)</div>
+        </div>
+
+        <div class="table-row">
+          <div>
+            <input class="input-compact" type="number" value="1" step="0.01" id="k1" readonly>
+          </div>
+          <div>
+            <input class="input-compact" type="text" id="l1" placeholder="-9,48 ou -0,0948">
+          </div>
+        </div>
+
+        <div class="table-row">
+          <div>
+            <input class="input-compact" type="number" value="2" step="0.01" id="k2" readonly>
+          </div>
+          <div>
+            <input class="input-compact" type="text" id="l2" placeholder="33,75 ou 0,3375">
+          </div>
+        </div>
+
+        <div class="table-row">
+          <div>
+            <input class="input-compact" type="number" value="3" step="0.01" id="k3" readonly>
+          </div>
+          <div>
+            <input class="input-compact" type="text" id="l3" placeholder="48,17 ou 0,4817 (opcional)">
+          </div>
+        </div>
+
+        <div class="table-row">
+          <div>
+            <input class="input-compact" type="number" value="4" step="0.01" id="k4" readonly>
+          </div>
+          <div>
+            <input class="input-compact" type="text" id="l4" placeholder="55,37 ou 0,5537 (opcional)">
+          </div>
+        </div>
+
+        <div class="hint">
+          ⚙️ Pode digitar em <strong>%</strong> (ex.: <code>15</code>, <code>33,75</code>) ou em <strong>decimal</strong> (ex.: <code>0,15</code>, <code>0,3375</code>).<br>
+          Valores maiores que 1 são interpretados como % e divididos por 100.
+        </div>
+      </div>
+
+      <!-- Liquidez alvo e ações -->
+      <div class="row-inline">
+        <div class="field">
+          <label for="targetL">Liquidez desejada</label>
+          <input class="input" type="text" id="targetL" placeholder="Ex.: 15 ou 0,15">
+          <div class="chips">
+            <span class="chip">15%</span>
+            <span class="chip">20%</span>
+            <span class="chip">35%</span>
+          </div>
+        </div>
+        <div class="field-small" style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+          <button class="btn" id="btnCalc">
+            Calcular Markup
+          </button>
+          <button class="btn-secondary" id="btnExample" type="button">
+            Preencher exemplo
+          </button>
+        </div>
+      </div>
+
+      <div id="error" class="error"></div>
+      <div id="result" class="result"></div>
+    </div>
+  </div>
+
+  <script>
+    function parseLiquidez(str) {
+      if (!str) return null;
+      str = String(str).trim().replace(',', '.');
+      if (!str) return null;
+      var val = Number(str);
+      if (!isFinite(val)) return null;
+
+      // Se for valor em %, converte para decimal
+      if (Math.abs(val) > 1.5) {
+        val = val / 100;
+      }
+      return val;
+    }
+
+    function regressaoAB(kVals, lVals) {
+      // Modelo: L(K) = A - B / K  =>  L = A + C * (1/K)  (onde C = -B)
+      var n = kVals.length;
+      var sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+
+      for (var i = 0; i < n; i++) {
+        var x = 1 / kVals[i];
+        var y = lVals[i];
+        sumX += x;
+        sumY += y;
+        sumXY += x * y;
+        sumXX += x * x;
+      }
+
+      var denom = (n * sumXX - sumX * sumX);
+      if (Math.abs(denom) < 1e-12) {
+        return null;
+      }
+
+      var c = (n * sumXY - sumX * sumY) / denom;   // coeficiente em x = 1/K
+      var a = (sumY - c * sumX) / n;              // intercepto
+      var A = a;
+      var B = -c;
+
+      return { A: A, B: B };
+    }
+
+    function formatPercent(valDecimal) {
+      var pct = valDecimal * 100;
+      return pct.toFixed(4).replace('.', ',') + '%';
+    }
+
+    function formatNumber(val) {
+      return val.toFixed(6).replace('.', ',');
+    }
+
+    document.getElementById('btnCalc').addEventListener('click', function () {
+      var kInputs = [1, 2, 3, 4].map(function (n) {
+        return Number(document.getElementById('k' + n).value);
+      });
+
+      var lInputs = [1, 2, 3, 4].map(function (n) {
+        return parseLiquidez(document.getElementById('l' + n).value);
+      });
+
+      // Filtrar só os pontos com liquidez preenchida
+      var kVals = [];
+      var lVals = [];
+      for (var i = 0; i < kInputs.length; i++) {
+        if (lInputs[i] !== null) {
+          kVals.push(kInputs[i]);
+          lVals.push(lInputs[i]);
+        }
+      }
+
+      var errorEl = document.getElementById('error');
+      var resultEl = document.getElementById('result');
+      errorEl.style.display = 'none';
+      resultEl.style.display = 'none';
+
+      if (kVals.length < 2) {
+        errorEl.textContent = 'Preencha pelo menos duas liquidezes (ex.: K=1 e K=2) para eu estimar a curva.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      var targetL = parseLiquidez(document.getElementById('targetL').value);
+      if (targetL === null) {
+        errorEl.textContent = 'Informe uma liquidez desejada válida (ex.: 15 ou 0,15).';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      var params = regressaoAB(kVals, lVals);
+      if (!params) {
+        errorEl.textContent = 'Não foi possível ajustar a curva. Verifique os valores informados.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      var A = params.A;
+      var B = params.B;
+
+      var denom = A - targetL;
+      if (Math.abs(denom) < 1e-8) {
+        errorEl.textContent = 'A liquidez desejada está muito próxima do limite teórico do modelo. Não dá para calcular um markup finito.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      var K = B / denom;
+
+      var html = '';
+      html += 'Liquidez desejada: <strong>' + formatPercent(targetL) + '</strong><br>';
+      html += 'Markup estimado: <strong>' + formatNumber(K) + '×</strong><br><br>';
+      html += '<span style="font-size:0.78rem; color:#9ca3af;">Parâmetros do modelo ajustado: ';
+      html += 'A ≈ ' + formatNumber(A) + ' &nbsp;&nbsp; B ≈ ' + formatNumber(B) + '<br>';
+      html += 'Equação: L(K) ≈ A − B/K (L em decimal).</span>';
+
+      resultEl.innerHTML = html;
+      resultEl.style.display = 'block';
+    });
+
+    // Botão para preencher com seu exemplo real
+    document.getElementById('btnExample').addEventListener('click', function () {
+      // Seus valores em %:
+      // 1  -9,48
+      // 2  33,75
+      // 3  48,17
+      // 4  55,37212531
+      document.getElementById('l1').value = '-9,48';
+      document.getElementById('l2').value = '33,75';
+      document.getElementById('l3').value = '48,17';
+      document.getElementById('l4').value = '55,3721';
+      document.getElementById('targetL').value = '15';
+    });
+
+    // Permitir clicar nos chips (15%, 20%, 35%)
+    document.querySelectorAll('.chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var txt = this.textContent.replace('%', '').trim();
+        document.getElementById('targetL').value = txt;
+      });
+    });
+  </script>
+</body>
+</html>
